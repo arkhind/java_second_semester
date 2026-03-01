@@ -1,6 +1,10 @@
 server:
   port: 8080
 
+app:
+  name: To-Do List Manager
+  version: 1.0.0-MVP
+
 spring:
   application:
-    name: java-second-semester
+    name: todo-list-manager
