@@ -1,0 +1,7 @@
+logging:
+  level:
+    root: WARN
+    com.example.todolist: INFO
+
+server:
+  port: 8080

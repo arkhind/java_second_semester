@@ -1,0 +1,6 @@
+logging:
+  level:
+    root: DEBUG
+    com.example.todolist: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.aop: DEBUG
