@@ -13,21 +13,21 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 @Primary
 public class InMemoryTaskRepository implements TaskRepository {
-    private final Map<String, Task> storage = new ConcurrentHashMap<>();
+    private final Map<Long, Task> storage = new ConcurrentHashMap<>();
 
     @Override
     public List<Task> findAll() { return List.copyOf(storage.values()); }
 
     @Override
-    public Optional<Task> findById(String id) { return Optional.ofNullable(storage.get(id)); }
+    public Optional<Task> findById(Long id) { return Optional.ofNullable(storage.get(id)); }
 
     @Override
     public Task save(Task task) {
-        if (task.getId() == null) task.setId(java.util.UUID.randomUUID().toString());
+        if (task.getId() == null) task.setId(Math.abs(java.util.UUID.randomUUID().getMostSignificantBits()));
         storage.put(task.getId(), task);
         return task;
     }
 
     @Override
-    public void deleteById(String id) { storage.remove(id); }
+    public void deleteById(Long id) { storage.remove(id); }
 }

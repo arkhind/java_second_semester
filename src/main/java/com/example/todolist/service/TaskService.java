@@ -11,9 +11,11 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
@@ -27,7 +29,7 @@ public class TaskService {
     private static final Logger log = Logger.getLogger(TaskService.class.getName());
     private final TaskRepository taskRepository;
     private final PrototypeScopedBean prototypeScopedBean;
-    private final Map<String, Task> taskCache = new ConcurrentHashMap<>();
+    private final Map<Long, Task> taskCache = new ConcurrentHashMap<>();
 
     @Value("${app.name:To-Do List Manager}")
     private String appName;
@@ -42,7 +44,11 @@ public class TaskService {
     @PostConstruct
     public void initCache() {
         List<Task> tasks = taskRepository.findAll();
-        tasks.stream().limit(10).forEach(t -> taskCache.put(t.getId(), t));
+        tasks.stream().limit(10).forEach(t -> {
+            if (t.getCreatedAt() == null) t.setCreatedAt(LocalDateTime.now());
+            if (t.getTags() == null) t.setTags(Set.of());
+            taskCache.put(t.getId(), t);
+        });
         log.info("TaskService cache initialized with " + taskCache.size() + " tasks (app: " + appName + " v" + appVersion + ")");
     }
 
@@ -60,14 +66,20 @@ public class TaskService {
 
     public List<Task> findAll() {
         List<Task> all = taskRepository.findAll();
-        all.forEach(t -> taskCache.put(t.getId(), t));
+        all.forEach(t -> {
+            if (t.getCreatedAt() == null) t.setCreatedAt(LocalDateTime.now());
+            if (t.getTags() == null) t.setTags(Set.of());
+            taskCache.put(t.getId(), t);
+        });
         return all;
     }
 
-    public Optional<Task> findById(String id) {
+    public Optional<Task> findById(Long id) {
         Task cached = taskCache.get(id);
         if (cached != null) return Optional.of(cached);
         return taskRepository.findById(id).map(t -> {
+            if (t.getCreatedAt() == null) t.setCreatedAt(LocalDateTime.now());
+            if (t.getTags() == null) t.setTags(Set.of());
             taskCache.put(t.getId(), t);
             return t;
         });
@@ -75,12 +87,13 @@ public class TaskService {
 
     public Task save(Task task) {
         if (task.getId() == null) task.setId(prototypeScopedBean.nextTaskId());
+        if (task.getCreatedAt() == null) task.setCreatedAt(java.time.LocalDateTime.now());
         Task saved = taskRepository.save(task);
         taskCache.put(saved.getId(), saved);
         return saved;
     }
 
-    public void deleteById(String id) {
+    public void deleteById(Long id) {
         taskRepository.deleteById(id);
         taskCache.remove(id);
     }
