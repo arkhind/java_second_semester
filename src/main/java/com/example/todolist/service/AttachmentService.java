@@ -1,11 +1,15 @@
 package com.example.todolist.service;
 
 import com.example.todolist.exception.AttachmentNotFoundException;
+import com.example.todolist.exception.TaskNotFoundException;
+import com.example.todolist.model.Task;
 import com.example.todolist.model.TaskAttachment;
 import com.example.todolist.repository.TaskAttachmentRepository;
+import com.example.todolist.repository.TaskRepository;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -13,18 +17,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
 public class AttachmentService {
-    private final TaskAttachmentRepository repository;
+
+    private final TaskAttachmentRepository attachmentRepository;
+    private final TaskRepository taskRepository;
     private final Path uploadDir = Path.of("uploads");
 
-    public AttachmentService(TaskAttachmentRepository repository) {
-        this.repository = repository;
+    public AttachmentService(TaskAttachmentRepository attachmentRepository,
+                             TaskRepository taskRepository) {
+        this.attachmentRepository = attachmentRepository;
+        this.taskRepository = taskRepository;
     }
 
+    @Transactional
     public TaskAttachment storeAttachment(Long taskId, MultipartFile file) throws Exception {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new TaskNotFoundException(taskId));
+
         Files.createDirectories(uploadDir);
 
         String original = file.getOriginalFilename();
@@ -39,20 +52,23 @@ public class AttachmentService {
         }
 
         TaskAttachment attachment = new TaskAttachment();
-        attachment.setTaskId(taskId);
+        attachment.setTask(task);
         attachment.setFileName(original);
         attachment.setStoredFileName(storedFileName);
         attachment.setContentType(file.getContentType());
         attachment.setSize(file.getSize());
         attachment.setUploadedAt(LocalDateTime.now());
 
-        return repository.save(attachment);
+        return attachmentRepository.save(attachment);
     }
 
+    @Transactional(readOnly = true)
     public TaskAttachment getAttachment(Long attachmentId) {
-        return repository.findById(attachmentId).orElseThrow(() -> new AttachmentNotFoundException(attachmentId));
+        return attachmentRepository.findById(attachmentId)
+                .orElseThrow(() -> new AttachmentNotFoundException(attachmentId));
     }
 
+    @Transactional(readOnly = true)
     public Resource loadAsResource(Long attachmentId) {
         TaskAttachment attachment = getAttachment(attachmentId);
         Path path = uploadDir.resolve(attachment.getStoredFileName());
@@ -60,15 +76,16 @@ public class AttachmentService {
         return new FileSystemResource(path);
     }
 
+    @Transactional
     public void deleteAttachment(Long attachmentId) throws Exception {
         TaskAttachment attachment = getAttachment(attachmentId);
         Path path = uploadDir.resolve(attachment.getStoredFileName());
         Files.deleteIfExists(path);
-        repository.deleteById(attachmentId);
+        attachmentRepository.deleteById(attachmentId);
     }
 
-    public java.util.List<TaskAttachment> getAllByTaskId(Long taskId) {
-        return repository.findAllByTaskId(taskId);
+    @Transactional(readOnly = true)
+    public List<TaskAttachment> getAllByTaskId(Long taskId) {
+        return attachmentRepository.findByTask_Id(taskId);
     }
 }
-

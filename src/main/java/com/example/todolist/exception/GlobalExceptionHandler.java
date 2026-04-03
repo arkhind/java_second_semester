@@ -129,6 +129,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 
+    @ExceptionHandler(TaskBulkOperationException.class)
+    public ResponseEntity<ErrorResponse> handleBulkOperation(TaskBulkOperationException ex,
+                                                               HttpServletRequest request) {
+        ErrorResponse body = new ErrorResponse(
+                Instant.now(),
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "Bulk Operation Failed",
+                ex.getMessage(),
+                request.getRequestURI(),
+                Map.of("missingTaskId", ex.getMissingTaskId())
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleOther(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception", ex);

@@ -26,6 +26,8 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+// doNothing / doThrow используются через статический импорт Mockito.*
+
 @WebMvcTest(controllers = TaskController.class)
 @Import(TaskMapperImpl.class)
 class TaskControllerTest {
@@ -149,28 +151,19 @@ class TaskControllerTest {
 
     @Test
     void deleteTask_found_returns204() throws Exception {
-        Task existing = new Task();
-        existing.setId(1L);
-        existing.setTitle("x");
-        existing.setDescription("y");
-        existing.setCompleted(false);
-        existing.setCreatedAt(LocalDateTime.now());
-        existing.setDueDate(LocalDate.now());
-
-        when(taskService.findById(1L)).thenReturn(Optional.of(existing));
+        doNothing().when(taskService).deleteById(1L);
         mvc.perform(delete("/api/tasks/1"))
                 .andExpect(status().isNoContent());
-        verify(taskService).findById(1L);
         verify(taskService).deleteById(1L);
     }
 
     @Test
     void deleteTask_notFound_returns404() throws Exception {
-        when(taskService.findById(99L)).thenReturn(Optional.empty());
+        doThrow(new com.example.todolist.exception.TaskNotFoundException(99L))
+                .when(taskService).deleteById(99L);
         mvc.perform(delete("/api/tasks/99"))
                 .andExpect(status().isNotFound());
-        verify(taskService).findById(99L);
-        verify(taskService, never()).deleteById(any());
+        verify(taskService).deleteById(99L);
     }
 
     @Test

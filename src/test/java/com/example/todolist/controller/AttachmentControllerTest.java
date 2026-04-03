@@ -47,7 +47,6 @@ class AttachmentControllerTest {
 
         TaskAttachment saved = new TaskAttachment();
         saved.setId(10L);
-        saved.setTaskId(1L);
         saved.setFileName("a.txt");
         saved.setStoredFileName("uuid.txt");
         saved.setContentType("text/plain");
@@ -67,14 +66,12 @@ class AttachmentControllerTest {
     void listByTask_returns200() throws Exception {
         TaskAttachment a1 = new TaskAttachment();
         a1.setId(1L);
-        a1.setTaskId(1L);
         a1.setFileName("a.txt");
         a1.setSize(3);
         a1.setUploadedAt(LocalDateTime.now());
 
         TaskAttachment a2 = new TaskAttachment();
         a2.setId(2L);
-        a2.setTaskId(1L);
         a2.setFileName("b.txt");
         a2.setSize(4);
         a2.setUploadedAt(LocalDateTime.now());
